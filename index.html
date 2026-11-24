@@ -2473,6 +2473,16 @@ async function ppLoad(q){
   if (key && got[key]) return [key, got[key]];
   return Object.entries(got).find(([id, r]) => r && ppIdsOf(r).some(x => ppIdMatch(x, qq) || ppIdMatch(x, q))) || null;
 }
+// [11_24] 입금 부족(추가금 미입금) 판단 — 원장 isPaidFull()과 같은 기준: 입금 내역이 있을 때 합계가 총금액보다 적으면 부족.
+//   입금 내역이 없는 건(현장결제·수동 확인 등)은 예전처럼 둔다. 일부환불 건은 원장 계산이 복잡해 막지 않는다.
+function ppShort(r){
+  const arr = Array.isArray(r._deposits) ? r._deposits : [];
+  if (!arr.length) return null;
+  if (parseInt(String(r._환불액 || '').replace(/[^0-9]/g, '')) > 0) return null;
+  const need = parseInt(String(r.총금액 || '').replace(/[^0-9]/g, '')) || 0;
+  const got = arr.reduce((t, d) => t + (parseInt(d.금액) || 0), 0);
+  return need > 0 && got < need ? { need, got } : null;
+}
 async function ppSearch(){
   const q = ppNorm(document.getElementById('pp-q')?.value);
   const out = document.getElementById('pp-out'); if (!out) return;
@@ -2502,6 +2512,12 @@ async function ppSearch(){
     cls = 'pp-gray'; msg = '이미 처리된 건입니다. 사무실 확인하세요'; can = false;
     const t = r._work일시 ? new Date(r._work일시) : null;
     when += ` · ${r._work상태 === 'partial' ? '일부수거' : '수거완료'}${r._work수거원 || t ? ` (${[r._work수거원, t ? `${t.getMonth()+1}/${t.getDate()}` : ''].filter(Boolean).join(' ')})` : ''}`;
+  }
+  else if (ppShort(r)) {
+    // [11_24] 추가금을 올려 두고 아직 다 안 받은 건 — 번호조회로 수거하면 돈을 못 받는다 → 수거 막음 (빼기1118-Y7AS: 받은 2,000 / 총 5,000 인데 수거됨)
+    const sh = ppShort(r); cls = 'pp-warn'; can = false;
+    msg = '추가입금 확인이 안 됐습니다. 수거하지 마세요';
+    when += ` · 받은 ${sh.got.toLocaleString()}원 / 총 ${sh.need.toLocaleString()}원 (${(sh.need - sh.got).toLocaleString()}원 부족) · 사무실 확인`;
   }
   else if (!r._jiseo_app_date) { msg = '전송전입니다. 수거하세요'; when += ' · 아직 기사앱 전송 전'; }
   else if (pk && pk < TODAY) { msg = '미수거건입니다. 수거하세요'; when += ` · ${overdueDays(r)}일 지남`; }
