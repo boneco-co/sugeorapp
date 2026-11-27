@@ -401,7 +401,7 @@ button{font-family:inherit;cursor:pointer;border:0}
   <!-- [11_13] [📋민원] — 민원처리앱으로 넘어가지 않고 수거앱 안 민원 화면 (자료: 종합예방관리대장 = 부장님 저장소 report/recs) -->
   <button type="button" class="hbtn" id="mw-btn" onclick="mwxOpen()" style="border-color:#0f7a86;color:#0f7a86">📋<span class="mw-t">민원</span></button>
   <button class="hbtn ic" id="worker" onclick="openWorker()">👤</button>
-  <span id="app-ver">v1124a</span>
+  <span id="app-ver">v1127a</span>
 </div>
 <div id="offbar"></div>
 <div id="viewbar" style="display:none;background:#fef3c7;color:#b45309;font-weight:800;font-size:14px;padding:8px 12px;justify-content:space-between;align-items:center;gap:8px">
@@ -1183,6 +1183,7 @@ function visible(r){
 function zoneOfArea(r){ const z = zoneOf(r); return z === '견적' ? zoneOf(r, true) : z; }
 function inZone(r){
   if (!ZONES.length) return true;
+  if (zoneOfArea(r) === '가락시장') return true;   // [11_27] 가락시장은 건수가 드물어 담당 구역과 상관없이 모든 수거원에게 보인다
   return ZONES.includes(zoneOfArea(r));
 }
 // [8_28] 구역 버튼(#zone) 라벨은 담당구역만 표시한다.
