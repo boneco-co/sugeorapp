@@ -401,7 +401,7 @@ button{font-family:inherit;cursor:pointer;border:0}
   <!-- [11_13] [📋민원] — 민원처리앱으로 넘어가지 않고 수거앱 안 민원 화면 (자료: 종합예방관리대장 = 부장님 저장소 report/recs) -->
   <button type="button" class="hbtn" id="mw-btn" onclick="mwxOpen()" style="border-color:#0f7a86;color:#0f7a86">📋<span class="mw-t">민원</span></button>
   <button class="hbtn ic" id="worker" onclick="openWorker()">👤</button>
-  <span id="app-ver">v1127a</span>
+  <span id="app-ver">v1201a</span>
 </div>
 <div id="offbar"></div>
 <div id="viewbar" style="display:none;background:#fef3c7;color:#b45309;font-weight:800;font-size:14px;padding:8px 12px;justify-content:space-between;align-items:center;gap:8px">
@@ -2851,7 +2851,7 @@ async function boot(){
 // [10_1] 사용량 절감: 접수 건 전체가 아니라 "최근 7일 안에 기사앱으로 보낸 건"만 받는다.
 //   (화면에 보이는 건 지금과 똑같다 — 기사앱 목록은 원래 _jiseo_app_date 가 있는 건만 쓴다)
 //   Firebase 규칙에 receipt_data ".indexOn": ["_jiseo_app_date"] 가 있어야 서버에서 잘라 보낸다.
-const APP_RECENT_DAYS = 7;
+const APP_RECENT_DAYS = 3;   // [12_01] 사용량 절감 7일 → 일한 날 3일 (주말·휴일 빼고 셈)
 // [10_15] 하루 두 번(아침 첫 화면 / 17시 이후 첫 화면) 목록을 서버에서 통째로 다시 받는다.
 //   일부 폰은 절전 뒤 재연결이 늦어 새로 보낸 건이 안 뜨는 일이 있었다.
 //   페이지 새로고침이 아니라 목록 연결만 다시 하므로 비밀번호·지도는 다시 안 불러온다. (1회 약 1MB)
@@ -2868,7 +2868,12 @@ function maybeForceRefresh(){
   return true;
 }
 function startData(){
-  const since = toYMD(addDays(new Date(), -APP_RECENT_DAYS));
+  // [12_01] 주말(토·일)·휴일은 빼고 일한 날 3일을 센다 — 월요일이면 지난 수·목·금까지(5일 전)
+  let since = toYMD(new Date());
+  for (let d = new Date(), n = 0; n < APP_RECENT_DAYS; ) {
+    d = addDays(d, -1); since = toYMD(d);
+    if (d.getDay() !== 0 && d.getDay() !== 6 && !(typeof customHolidays !== 'undefined' && customHolidays[since])) n++;
+  }
   markForceSlot();
   DATA_Q = db.ref(DB_RECEIPT).orderByChild('_jiseo_app_date').startAt(since);
   DATA_Q.on('value', snap=>{
