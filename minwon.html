@@ -66,7 +66,7 @@ button{font-family:inherit;cursor:pointer}
 </head>
 <body>
 <div id="toast"></div>
-<div id="gate-ov" class="who-wrap"><div class="who-box"><img class="gate-logo" src="icon-192.png" alt="본에코"><h2>🔒 직원 비밀번호</h2><p>직원만 입력할 수 있습니다 (하루 한 번)</p><input id="gate-in" type="password" placeholder="직원 비밀번호 입력" autocomplete="current-password"><div id="gate-err" class="err"></div><button type="button" id="gate-go" class="go">확인</button></div></div>
+<div id="gate-ov" class="who-wrap"><div class="who-box"><img class="gate-logo" src="icon-192.png" alt="본에코"><h2>🔒 수거앱 비밀번호</h2><p>직원만 입력할 수 있습니다 (하루 한 번)</p><input id="gate-in" type="password" placeholder="수거앱 비밀번호 입력" autocomplete="current-password"><div id="gate-err" class="err"></div><button type="button" id="gate-go" class="go">확인</button></div></div>
 <div id="car-ov" class="who-wrap"><div class="who-box"><img class="gate-logo" src="icon-192.png" alt="본에코"><h2>🚛 차량 선택</h2><p>팀과 차량번호 뒤 4자리를 고르세요. 처리한 차량으로 남습니다.</p>
   <div id="car-recent" class="chips2"></div>
   <div class="chips2" id="car-team"></div>
@@ -249,8 +249,8 @@ function bnAddr(s, dong){
 // [11_13] 시작: 대형수거앱처럼 직원 비밀번호(하루 한 번) → 팀 + 차량번호 뒤 4자리 → 민원 화면
 (function(){
   const WJ = { apiKey:"AIzaSyD4hPKN8cdtnsVACdvBxDfoR33mAOYEuco", authDomain:"boneco-wonjang.firebaseapp.com", databaseURL:"https://boneco-wonjang-default-rtdb.asia-southeast1.firebasedatabase.app", projectId:"boneco-wonjang", appId:"1:463413861191:web:c6a68b67fe000baae64a62" };
-  if (!firebase.apps.find(a => a.name === '[DEFAULT]')) firebase.initializeApp(WJ);
-  const STAFF_EMAIL = 'staff@boneco.kr', GATE = 'mw_gate_passDate', TEAMS = ['기동반','야간 생활팀','야간 음식물팀','야간 재활용팀'];
+  const fbApp = firebase.apps.find(a => a.name === 'sugeo') || firebase.initializeApp(WJ, 'sugeo');   // [12_26] 수거앱 전용 계정 (index.html 과 같은 이름·계정)
+  const STAFF_EMAIL = 'sugeo@boneco.kr', GATE = 'mw_gate_passDate', TEAMS = ['기동반','야간 생활팀','야간 음식물팀','야간 재활용팀'];
   const $ = id => document.getElementById(id), ymd = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
   const lsG = (k, d) => { try { return localStorage.getItem(k) || d; } catch(e){ return d; } }, lsS = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
   const top = document.querySelector('#mwx-top button'); if (top) top.classList.add('hide');
@@ -281,7 +281,7 @@ function bnAddr(s, dong){
     const v = ($('gate-in').value || '').trim(), err = $('gate-err');
     if (!v) { err.textContent = '비밀번호를 입력해 주세요'; return; }
     err.textContent = '확인 중…';
-    try { await firebase.auth().signInWithEmailAndPassword(STAFF_EMAIL, v); }
+    try { await fbApp.auth().signInWithEmailAndPassword(STAFF_EMAIL, v); }
     catch(e){ err.textContent = errMsg(e); $('gate-in').value = ''; return; }
     // 하루 첫 통과: 새로고침 → 서버에서 최신 민원 목록을 다시 받음 (차량·팀은 유지)
     lsS(GATE, ymd()); err.textContent = ''; location.reload();
@@ -291,7 +291,7 @@ function bnAddr(s, dong){
   $('car-go').onclick = saveCar; $('car-in').addEventListener('keydown', e => { if (e.key === 'Enter') saveCar(); });
   chg.onclick = openCar;
   showCar();
-  const off = firebase.auth().onAuthStateChanged(function(u){ off();
+  const off = fbApp.auth().onAuthStateChanged(function(u){ off();
     const staff = !!(u && !u.isAnonymous && u.email === STAFF_EMAIL);
     if (!staff) { try { localStorage.removeItem(GATE); } catch(e){} }   // 로그인이 풀렸으면 오늘 통과도 무효 → 비밀번호 창
     if (lsG(GATE, '') === ymd() && staff) { if (car()) start(); else openCar(); }

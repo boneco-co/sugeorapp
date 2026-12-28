@@ -401,7 +401,7 @@ button{font-family:inherit;cursor:pointer;border:0}
   <!-- [11_13] [📋민원] — 민원처리앱으로 넘어가지 않고 수거앱 안 민원 화면 (자료: 종합예방관리대장 = 부장님 저장소 report/recs) -->
   <button type="button" class="hbtn" id="mw-btn" onclick="mwxOpen()" style="border-color:#0f7a86;color:#0f7a86">📋<span class="mw-t">민원</span></button>
   <button class="hbtn ic" id="worker" onclick="openWorker()">👤</button>
-  <span id="app-ver">v1201a</span>
+  <span id="app-ver">v1226a</span>
 </div>
 <div id="offbar"></div>
 <div id="viewbar" style="display:none;background:#fef3c7;color:#b45309;font-weight:800;font-size:14px;padding:8px 12px;justify-content:space-between;align-items:center;gap:8px">
@@ -430,9 +430,9 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <div id="gate" style="position:fixed;inset:0;background:#f1f5f9;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px">
   <div style="width:100%;max-width:360px">
-    <div style="font-size:22px;font-weight:900;color:#0f172a;text-align:center;margin-bottom:8px">🔒 직원 비밀번호</div>
+    <div style="font-size:22px;font-weight:900;color:#0f172a;text-align:center;margin-bottom:8px">🔒 수거앱 비밀번호</div>
     <div style="font-size:13px;color:#64748b;text-align:center;margin-bottom:20px">직원만 입력할 수 있습니다 (하루 한 번)</div>
-    <input id="gateInput" type="password" inputmode="text" placeholder="직원 비밀번호 입력"
+    <input id="gateInput" type="password" inputmode="text" placeholder="수거앱 비밀번호 입력"
       style="width:100%;box-sizing:border-box;background:#fff;border:1px solid #e2e8f0;color:#0f172a;
              font-size:17px;padding:14px 16px;border-radius:12px;text-align:center;margin-bottom:10px"
       onkeydown="if(event.key==='Enter')checkGate()">
@@ -485,8 +485,10 @@ const ST_LABEL = {
 /* ══════════════════════════════════════════════════════════════
    Firebase — 원장앱과 같은 프로젝트·같은 환경(test/prod)을 따라간다
    ══════════════════════════════════════════════════════════════ */
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+// [12_26] 수거앱 전용 로그인 — 원장(staff)과 계정을 나눴다. 두 앱이 같은 주소(github.io)라 기본 이름으로 두면
+//   한 기기에서 로그인이 서로 덮어써진다 → 수거앱은 'sugeo' 이름으로 따로 보관 (minwon.html 도 같은 이름)
+const fbApp = firebase.initializeApp(firebaseConfig, 'sugeo');
+const db = fbApp.database();
 
 /* ══ [11_2] 민원 알림 — [📋민원] 버튼 깜빡임·소리 (기준은 아래 [11_4])
    · [11_13] 자료는 부장님 저장소(종합예방관리대장 report/recs)의 미처리 민원 — 민원처리앱 저장소는 읽지도 쓰지도 않는다
@@ -552,9 +554,9 @@ function _mwFeed(v){ _mwLast = v || {}; _mwShow(_mwCount(_mwLast)); }
 // ══ [10_1] 직원 계정 로그인 (Firebase Authentication 이메일/비밀번호) ══
 //   보안 규칙: 원장 자료는 직원 계정(STAFF_EMAIL)만 읽고 쓴다. 접수 페이지 손님은 익명 로그인이라 접수함에 넣기만 가능.
 //   직원이 하는 일은 그대로 — 하루 첫 화면의 비밀번호 창에 "직원 비밀번호"를 넣으면 그걸로 로그인된다.
-const STAFF_EMAIL = 'staff@boneco.kr';
+const STAFF_EMAIL = 'sugeo@boneco.kr';   // [12_26] 수거앱 전용 계정 (원장은 staff@boneco.kr 그대로)
 function waitAuthState(){
-  return new Promise(res => { try { const off = firebase.auth().onAuthStateChanged(u => { off(); res(u); }); } catch(e){ res(null); } });
+  return new Promise(res => { try { const off = fbApp.auth().onAuthStateChanged(u => { off(); res(u); }); } catch(e){ res(null); } });
 }
 function isStaffUser(u){ return !!(u && !u.isAnonymous && u.email === STAFF_EMAIL); }
 function staffLoginErrMsg(e){
@@ -2923,7 +2925,7 @@ function armBackGuard(){
 
 /* ══════════════════════════════════════════════════════════════
    접근 보안코드 — 링크만 아는 외부인 진입 차단용.
-   [10_1] 직원 계정(staff@boneco.kr) 비밀번호로 Firebase 로그인.
+   [10_1] [12_26] 수거앱 계정(sugeo@boneco.kr) 비밀번호로 Firebase 로그인.
    [8_27] 하루 1회 통과
      · 오늘 날짜(passDate)가 localStorage 에 있으면 보안창 생략
      · 뒤로가기·홈·브라우저 종료 후 재진입해도 당일에는 바로 작업 화면
@@ -2958,7 +2960,7 @@ async function checkGate(){
   if (!v){ err.textContent = '비밀번호를 입력해 주세요'; return; }
   err.textContent = '확인 중…';
   let ok = false;
-  try { await firebase.auth().signInWithEmailAndPassword(STAFF_EMAIL, v); ok = true; }   // [10_1] 직원 계정 로그인
+  try { await fbApp.auth().signInWithEmailAndPassword(STAFF_EMAIL, v); ok = true; }   // [10_1] 직원 계정 로그인
   catch(e){ err.textContent = staffLoginErrMsg(e); document.getElementById('gateInput').value = ''; }
   if (ok){
     err.textContent = '';
