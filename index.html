@@ -401,7 +401,7 @@ button{font-family:inherit;cursor:pointer;border:0}
   <!-- [11_13] [📋민원] — 민원처리앱으로 넘어가지 않고 수거앱 안 민원 화면 (자료: 종합예방관리대장 = 부장님 저장소 report/recs) -->
   <button type="button" class="hbtn" id="mw-btn" onclick="mwxOpen()" style="border-color:#0f7a86;color:#0f7a86">📋<span class="mw-t">민원</span></button>
   <button class="hbtn ic" id="worker" onclick="openWorker()">👤</button>
-  <span id="app-ver">v1226a</span>
+  <span id="app-ver">v1229a</span>
 </div>
 <div id="offbar"></div>
 <div id="viewbar" style="display:none;background:#fef3c7;color:#b45309;font-weight:800;font-size:14px;padding:8px 12px;justify-content:space-between;align-items:center;gap:8px">
@@ -584,7 +584,12 @@ const HOLIDAYS = [
   "2026-01-01","2026-01-28","2026-01-29","2026-01-30",
   "2026-03-01","2026-05-05","2026-05-25","2026-06-06",
   "2026-08-15","2026-09-24","2026-09-25","2026-09-26",
-  "2026-10-03","2026-10-09","2026-12-25"
+  "2026-10-03","2026-10-09","2026-12-25",
+  // 2027 (대체공휴일·노동절·제헌절 포함)
+  "2027-01-01","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-03-01",
+  "2027-05-01","2027-05-03","2027-05-05","2027-05-13","2027-06-06","2027-07-17","2027-07-19",
+  "2027-08-15","2027-08-16","2027-09-14","2027-09-15","2027-09-16",
+  "2027-10-03","2027-10-04","2027-10-09","2027-10-11","2027-12-25","2027-12-27"
 ];
 let customHolidays = {};
 function isHolidayDate(ds){
