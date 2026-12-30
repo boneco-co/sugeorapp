@@ -401,7 +401,7 @@ button{font-family:inherit;cursor:pointer;border:0}
   <!-- [11_13] [📋민원] — 민원처리앱으로 넘어가지 않고 수거앱 안 민원 화면 (자료: 종합예방관리대장 = 부장님 저장소 report/recs) -->
   <button type="button" class="hbtn" id="mw-btn" onclick="mwxOpen()" style="border-color:#0f7a86;color:#0f7a86">📋<span class="mw-t">민원</span></button>
   <button class="hbtn ic" id="worker" onclick="openWorker()">👤</button>
-  <span id="app-ver">v1229a</span>
+  <span id="app-ver">v1230a</span>
 </div>
 <div id="offbar"></div>
 <div id="viewbar" style="display:none;background:#fef3c7;color:#b45309;font-weight:800;font-size:14px;padding:8px 12px;justify-content:space-between;align-items:center;gap:8px">
@@ -2491,6 +2491,14 @@ function ppShort(r){
   const got = arr.reduce((t, d) => t + (parseInt(d.금액) || 0), 0);
   return need > 0 && got < need ? { need, got } : null;
 }
+// [12_30] 입금이 한 푼도 확인 안 된 건 — 번호조회가 '전송전입니다. 수거하세요'로 안내해 미입금 건이 수거됐다(본에코1230-10)
+//   원장 isPaidFull()과 같은 기준: 무상(0원)·특수마대·입금일자가 적힌 건(손으로 입금 확인)은 막지 않는다.
+function ppUnpaid(r){
+  if (Array.isArray(r._deposits) && r._deposits.filter(Boolean).length) return false;
+  if (String(r.입금일자 || '').trim()) return false;
+  if (r._특수마대 === true || r._dong === '특수마대' || ['품목1','품목2','품목3','품목4','품목5'].some(k => /특수마대/.test(String(r[k] || '')))) return false;
+  return (parseInt(String(r.총금액 || '').replace(/[^0-9]/g, '')) || 0) > 0;
+}
 async function ppSearch(){
   const q = ppNorm(document.getElementById('pp-q')?.value);
   const out = document.getElementById('pp-out'); if (!out) return;
@@ -2526,6 +2534,11 @@ async function ppSearch(){
     const sh = ppShort(r); cls = 'pp-warn'; can = false;
     msg = '추가입금 확인이 안 됐습니다. 수거하지 마세요';
     when += ` · 받은 ${sh.got.toLocaleString()}원 / 총 ${sh.need.toLocaleString()}원 (${(sh.need - sh.got).toLocaleString()}원 부족) · 사무실 확인`;
+  }
+  else if (ppUnpaid(r)) {
+    cls = 'pp-warn'; can = false;
+    msg = '입금 확인이 안 됐습니다. 수거하지 마세요';
+    when += ` · 받을 금액 ${(parseInt(String(r.총금액).replace(/[^0-9]/g, '')) || 0).toLocaleString()}원 · 사무실 확인`;
   }
   else if (!r._jiseo_app_date) { msg = '전송전입니다. 수거하세요'; when += ' · 아직 기사앱 전송 전'; }
   else if (pk && pk < TODAY) { msg = '미수거건입니다. 수거하세요'; when += ` · ${overdueDays(r)}일 지남`; }
