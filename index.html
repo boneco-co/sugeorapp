@@ -401,7 +401,7 @@ button{font-family:inherit;cursor:pointer;border:0}
   <!-- [11_13] [📋민원] — 민원처리앱으로 넘어가지 않고 수거앱 안 민원 화면 (자료: 종합예방관리대장 = 부장님 저장소 report/recs) -->
   <button type="button" class="hbtn" id="mw-btn" onclick="mwxOpen()" style="border-color:#0f7a86;color:#0f7a86">📋<span class="mw-t">민원</span></button>
   <button class="hbtn ic" id="worker" onclick="openWorker()">👤</button>
-  <span id="app-ver">v1230a</span>
+  <span id="app-ver">v1230b</span>
 </div>
 <div id="offbar"></div>
 <div id="viewbar" style="display:none;background:#fef3c7;color:#b45309;font-weight:800;font-size:14px;padding:8px 12px;justify-content:space-between;align-items:center;gap:8px">
@@ -2419,7 +2419,13 @@ function recNos(r){
   (arr(r._접수번호s).length ? arr(r._접수번호s) : [r._접수번호]).forEach(add);
   return out;
 }
-function ppIdsOf(r){ return recNos(r).map(ppNorm).filter(Boolean); }
+// [12_30] 번호조회는 빼기·인터넷만 — 전화·홈(본에코 번호)은 찾지 않는다 (미입금 전화접수가 번호조회로 수거되던 문제)
+const PP_BON = /^\s*본에코/;
+function ppIdsOf(r){ return recNos(r).filter(n => !PP_BON.test(n)).map(ppNorm).filter(Boolean); }
+function ppIsBon(q){   // 못 찾았을 때, 전화·홈 번호를 친 것인지
+  return Object.keys(PP_KEYS || {}).some(k => PP_BON.test(k) && ppIdMatch(ppNorm(k), q))
+    || Object.values(receipts || {}).some(r => r && recNos(r).some(n => PP_BON.test(n) && ppIdMatch(ppNorm(n), q)));
+}
 function nosChipsHtml(nos){   // 앞글자는 한 번만, 뒤 번호만 칸으로
   const groups = [];
   nos.forEach(n => { const i = n.lastIndexOf('-'); const pf = i >= 0 ? n.slice(0, i + 1) : ''; const sf = i >= 0 ? n.slice(i + 1) : n;
@@ -2428,9 +2434,9 @@ function nosChipsHtml(nos){   // 앞글자는 한 번만, 뒤 번호만 칸으�
 }
 function openPpegiSearch(){
   showModal(`<h3>🔍 접수번호 검색</h3>
-    <div class="pp-row"><input id="pp-q" placeholder="예: YUTX · 1019-3 · 0037" autocomplete="off" autocapitalize="characters" spellcheck="false"
+    <div class="pp-row"><input id="pp-q" placeholder="예: YUTX · 10193" autocomplete="off" autocapitalize="characters" spellcheck="false"
       oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')ppSearch()"><button type="button" onclick="ppSearch()">검색</button></div>
-    <div class="pp-hint">빼기·인터넷·전화·홈 번호 모두 찾습니다<br>앞글자(빼기·ch·본에코)·"-"·대소문자 상관없음 · 최근 2주 접수건</div>
+    <div class="pp-hint">빼기·인터넷 번호만 찾습니다<br>앞글자(빼기·ch)·"-"·대소문자 상관없음 · 최근 2주 접수건</div>
     <div id="pp-out"></div>
     <button type="button" class="pp-close" onclick="closeModal()">닫기</button>`);
   setTimeout(() => document.getElementById('pp-q')?.focus(), 50);
@@ -2444,7 +2450,7 @@ let PP_KEYS = null, PP_KEYS_AT = 0;
 function ppIdMatch(id, q){ return id === q || id.endsWith(q) || (q.length >= 6 && id.includes(q)); }   // [10_19b] 뒤 번호만 쳐도(예: YUTX · 10193 · 0037)
 async function ppKeyFind(q){
   // [10_19b] 뒤 번호만 치면 여러 날 건이 걸릴 수 있다 → 가장 최근에 적힌 것
-  const pick = () => Object.entries(PP_KEYS || {}).filter(([w]) => ppIdMatch(ppNorm(w), q))
+  const pick = () => Object.entries(PP_KEYS || {}).filter(([w]) => !PP_BON.test(w) && ppIdMatch(ppNorm(w), q))
     .sort((a, b) => String(b[1] || '').localeCompare(String(a[1] || '')))[0];
   const fresh = PP_KEYS && Date.now() - PP_KEYS_AT < 30 * 60000;
   let hit = fresh ? pick() : null;
@@ -2511,7 +2517,7 @@ async function ppSearch(){
     catch (e) { out.innerHTML = `<div class="pp-res pp-warn">연결이 안 됩니다. 잠시 후 다시 검색하세요</div>`; return; }
     if (hit && hit.old) { PP_ROW = null; out.innerHTML = `<div class="pp-res pp-warn">오래된 건입니다. 사무실 확인하세요</div>`; return; }
   }
-  if (!hit) { PP_ROW = null; out.innerHTML = `<div class="pp-res pp-warn">접수전이거나 오래된 건입니다. 사무실 확인하세요</div>`; return; }
+  if (!hit) { PP_ROW = null; out.innerHTML = `<div class="pp-res pp-warn">${ppIsBon(q) ? '전화·홈 접수는 번호조회로 수거할 수 없습니다. 사무실 확인하세요' : '접수전이거나 오래된 건입니다. 사무실 확인하세요'}</div>`; return; }
   const [id, raw] = hit;
   const r = { ...(receipts[id] || raw), _id: id };
   const md = v => { const d = String(v || '').slice(0, 10).split('-'); return d.length === 3 ? `${+d[1]}/${+d[2]}` : ''; };
